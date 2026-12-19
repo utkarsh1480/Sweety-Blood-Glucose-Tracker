@@ -15,6 +15,10 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
+    "start": "node server.js",
+    "postinstall": "prisma generate",
+    "db:setup": "prisma migrate deploy && npm run db:check",
+    "db:check": "node scripts/check-db.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
@@ -26,5 +30,8 @@
   },
   "devDependencies": {
     "prisma": "7.10.1"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.0.0"
   }
 }

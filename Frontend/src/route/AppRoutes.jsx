@@ -5,11 +5,11 @@ import ProtectedRoute from './ProtectedRoute'
 import Layout from '@/layout/Layout'
 import Login from '@/pages/Login'
 import Register from '@/pages/Register'
-import Logbook from '@/pages/Logbook'
 import AddReading from '@/pages/AddReading'
 import Settings from '@/pages/Settings'
 
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
+const Logbook = lazy(() => import('@/pages/Logbook'))
 const Reports = lazy(() => import('@/pages/Reports'))
 
 function AppRoutes() {

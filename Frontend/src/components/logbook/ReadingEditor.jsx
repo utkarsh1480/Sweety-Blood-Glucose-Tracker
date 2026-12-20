@@ -1,22 +1,22 @@
 import { useState } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
+import ReadingMenu from './ReadingMenu'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { slots } from '@/data/readingSlots'
 import { updateReading, deleteReading } from '@/service/reading.service'
 
-function ReadingEditor({ reading, label, onUpdate, onDelete }) {
+function ReadingEditor({ reading, label, onUpdate, onDelete, showUnit = false }) {
   const [today, setToday] = useState('')
-  const [open, setOpen] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [action, setAction] = useState(null)
+  const confirmDelete = action === 'delete'
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  function handleOpenChange(nextOpen) {
+  function changeAction(nextAction) {
     if (busy) return
-    if (nextOpen) setToday(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }))
-    setOpen(nextOpen)
-    setConfirmDelete(false)
+    if (nextAction === 'edit') setToday(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }))
+    setAction(nextAction)
     setError('')
   }
 
@@ -38,7 +38,7 @@ function ReadingEditor({ reading, label, onUpdate, onDelete }) {
         slot: form.get('slot'),
         value: Number(value),
       })
-      setOpen(false)
+      setAction(null)
       onUpdate(response.data.reading, reading)
     } catch (err) {
       setError(err.response?.data?.message || 'Could not update this reading. Please try again.')
@@ -52,7 +52,7 @@ function ReadingEditor({ reading, label, onUpdate, onDelete }) {
     setError('')
     try {
       await deleteReading(reading.id)
-      setOpen(false)
+      setAction(null)
       onDelete(reading.id)
     } catch (err) {
       setError(err.response?.data?.message || 'Could not delete this reading. Please try again.')
@@ -62,13 +62,21 @@ function ReadingEditor({ reading, label, onUpdate, onDelete }) {
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Trigger
-        aria-label={'Edit ' + label + ' on ' + reading.date + ', ' + reading.value + ' mg/dL'}
-        className="cursor-pointer rounded-lg px-3 py-2 font-medium text-reading hover:bg-reading-hover hover:underline"
-      >
-        {reading.value}
-      </Dialog.Trigger>
+    <Dialog.Root open={action !== null} onOpenChange={open => changeAction(open ? 'edit' : null)}>
+      <span className="inline-flex items-center gap-0.5 whitespace-nowrap tabular-nums">
+        <Dialog.Trigger
+          aria-label={'Edit ' + label + ' on ' + reading.date + ', ' + reading.value + ' mg/dL'}
+          className="cursor-pointer rounded-lg px-1.5 py-2 font-medium text-reading hover:bg-reading-hover hover:underline"
+        >
+          {reading.value}
+        </Dialog.Trigger>
+        {showUnit && <span className="text-xs text-muted-foreground sm:text-sm">mg/dL</span>}
+        <ReadingMenu
+          label={label + ' on ' + reading.date}
+          onEdit={() => changeAction('edit')}
+          onDelete={() => changeAction('delete')}
+        />
+      </span>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/35" />
         <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-1/2 overflow-auto rounded-2xl bg-card p-6 shadow-xl">
@@ -82,7 +90,7 @@ function ReadingEditor({ reading, label, onUpdate, onDelete }) {
             <>
               <p className="mt-5 text-sm">This permanently removes the reading from your logbook.</p>
               <div className="mt-6 flex justify-end gap-2">
-                <Button variant="outline" disabled={busy} onClick={() => handleOpenChange(false)}>Cancel</Button>
+                <Button variant="outline" disabled={busy} onClick={() => changeAction(null)}>Cancel</Button>
                 <Button disabled={busy} className="bg-red-600 text-white hover:bg-red-700" onClick={handleDelete}>
                   {busy ? 'Deleting…' : 'Delete reading'}
                 </Button>
@@ -105,13 +113,10 @@ function ReadingEditor({ reading, label, onUpdate, onDelete }) {
             </label>
             <div className="flex flex-wrap gap-2 border-t pt-4">
               <Button type="button" variant="ghost" disabled={busy} className="mr-auto text-destructive"
-                onClick={() => {
-                  setError('')
-                  setConfirmDelete(true)
-                }}>
+                onClick={() => changeAction('delete')}>
                 Delete
               </Button>
-              <Button type="button" variant="outline" disabled={busy} onClick={() => handleOpenChange(false)}>Cancel</Button>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => changeAction(null)}>Cancel</Button>
               <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</Button>
             </div>
           </form>

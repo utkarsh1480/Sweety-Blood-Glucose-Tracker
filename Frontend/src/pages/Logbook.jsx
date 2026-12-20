@@ -122,7 +122,7 @@ function Logbook() {
         {dates.length > 0 && (
           <>
             <ReadingHistory dates={pageDates} byDate={byDate} slot={slot} onUpdate={handleUpdate} onDelete={handleDelete} />
-            <p className="mt-3 text-xs text-muted-foreground">Select a value to edit or delete that reading.</p>
+            <p className="mt-3 text-xs text-muted-foreground">Use the three-dot menu beside a reading to edit or delete it.</p>
             <footer className="flex items-center justify-between gap-2 py-5 text-sm">
               <span className="text-muted-foreground">
                 {start + 1}–{start + pageDates.length} of {dates.length} {dates.length === 1 ? 'day' : 'days'}

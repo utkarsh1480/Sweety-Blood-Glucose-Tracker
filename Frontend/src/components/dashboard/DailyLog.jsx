@@ -20,10 +20,13 @@ function DailyLog({ daily, onChange }) {
               <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
               <span className="mr-auto font-medium">{label}</span>
               {reading ? (
-                <span className="font-semibold tabular-nums">
-                  <ReadingEditor reading={{ ...reading, date: daily.date }} label={label} onUpdate={onChange} onDelete={onChange} />
-                  <span className="text-xs font-normal text-muted-foreground sm:text-sm">mg/dL</span>
-                </span>
+                <ReadingEditor
+                  reading={{ ...reading, date: daily.date }}
+                  label={label}
+                  showUnit
+                  onUpdate={onChange}
+                  onDelete={onChange}
+                />
               ) : (
                 <Link to={'/logbook/new?from=dashboard&date=' + daily.date + '&slot=' + value}
                   aria-label={'Add ' + label + ' reading'} className={buttonVariants({ variant: 'outline' })}>

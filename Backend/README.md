@@ -90,3 +90,45 @@ duplicate emails return 409, and oversized requests return 413.
 Run `npm test` in `Backend` to run the service, controller and mounted API tests.
 The API tests use the real Express router and cookie middleware with a mocked
 Prisma client and temporary signing keys. No Neon credentials are needed.
+
+## Reading service
+
+The functions in `src/Services/reading.service.js` take the signed-in user's
+ID as the first argument. The controller passes `req.userId` from the auth
+middleware. The request body may contain only `date`, `slot` and `value`.
+
+| Function | Result |
+| --- | --- |
+| `createReading(userId, input)` | Saves a reading and returns it with its ID |
+| `getReadings(userId)` | Lists the user's readings, newest day first, then morning through dinner |
+| `getReadings(userId, { date: '2024-02-29' })` | Lists one day's readings, or an empty array |
+| `getReadingById(userId, readingId)` | Returns one reading |
+| `updateReading(userId, readingId, { value: 115 })` | Changes only the supplied fields and returns the updated reading |
+| `deleteReading(userId, readingId)` | Removes the reading and returns its ID |
+
+Example input for `createReading`
+
+```json
+{
+  "date": "2024-02-29",
+  "slot": "AFTER_LUNCH",
+  "value": 110
+}
+```
+
+Use a whole number from 40 to 600 mg/dL. The four slots are `MORNING_FASTING`,
+`AFTER_BREAKFAST`, `AFTER_LUNCH` and `AFTER_DINNER`. Dates use `YYYY-MM-DD`.
+We use the Asia/Kolkata time zone to decide when a new day starts.
+
+A missing reading and another user's reading both return a not-found error.
+An occupied slot and a full day each have their own conflict message.
+
+## Reading controller
+
+`src/Controller/reading.controller.js` gets the reading ID from `req.params.id`,
+the optional date filter from `req.query` and new or edited values from `req.body`.
+A successful response contains `data.reading` for one reading, `data.readings`
+for a list or `data.id` after deletion. The error middleware handles service errors.
+
+The controller tests use a temporary Express app. The main app does not expose
+reading routes yet.

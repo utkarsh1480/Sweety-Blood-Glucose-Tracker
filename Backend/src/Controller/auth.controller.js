@@ -24,6 +24,7 @@ export async function register(req, res) {
 
 export async function login(req, res) {
   const { user, token } = await loginUser(req.body);
+
   
   res.cookie(SESSION_COOKIE, token, {
     ...cookieOptions(),
@@ -48,7 +49,6 @@ export function logout(req, res) {
 }
 
 export async function getMe(req, res) {
-   
 
   if (!req.userId) {
     throw new ApiError('UNAUTHENTICATED', 'Please sign in.');

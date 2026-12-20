@@ -1,0 +1,139 @@
+import { prisma } from '../config/db.js';
+import { ApiError } from '../utils/ApiError.js';
+import {
+  validateUserId,
+  validateReadingId,
+  validateReading,
+  validateReadingChanges,
+  validateReadingFilters,
+} from '../Validator/reading.validation.js';
+
+function formatReading(reading) {
+  return {
+    id: reading.id,
+    date: reading.date.toISOString().slice(0, 10),
+    slot: reading.slot,
+    value: reading.value,
+  };
+}
+
+function readingNotFound() {
+  return new ApiError('READING_NOT_FOUND', 'Reading not found.');
+}
+
+async function findReading(userId, readingId) {
+  const reading = await prisma.reading.findUnique({
+    where: { id: readingId, userId },
+  });
+
+  if (!reading) throw readingNotFound();
+  return reading;
+}
+
+async function handleSlotConflict(userId, date, slot, readingId) {
+  const filter = { userId, date };
+
+  if (readingId) {
+    filter.id = { not: readingId };
+  }
+
+  const count = await prisma.reading.count({ where: filter });
+  if (count >= 4) {
+    throw new ApiError('DAILY_LIMIT_REACHED', 'You can add only 4 readings per day.');
+  }
+
+  const slotNames = {
+    MORNING_FASTING: 'a Morning (fasting)',
+    AFTER_BREAKFAST: 'an After breakfast',
+    AFTER_LUNCH: 'an After lunch',
+    AFTER_DINNER: 'an After dinner',
+  };
+
+  throw new ApiError(
+    'DUPLICATE_READING',
+    `You already have ${slotNames[slot]} reading for this date.`,
+  );
+}
+
+export async function createReading(userId, input) {
+  validateUserId(userId);
+  const { date, slot, value } = validateReading(input);
+
+  try {
+    const reading = await prisma.reading.create({
+      data: { userId, date, slot, value },
+    });
+    return formatReading(reading);
+  } catch (error) {
+    if (error.code === 'P2002') {
+      await handleSlotConflict(userId, date, slot);
+    }
+    if (error.code === 'P2003') {
+      throw new ApiError('USER_NOT_FOUND', 'Please sign in again.');
+    }
+    throw error;
+  }
+}
+
+export async function getReadings(userId, query = {}) {
+  validateUserId(userId);
+  const { date } = validateReadingFilters(query);
+
+  const filter = { userId };
+  if (date) filter.date = date;
+
+  const readings = await prisma.reading.findMany({
+    where: filter,
+    orderBy: [{ date: 'desc' }, { slot: 'asc' }],
+  });
+
+  return readings.map(formatReading);
+}
+
+export async function getReadingById(userId, readingId) {
+  validateUserId(userId);
+  validateReadingId(readingId);
+
+  const reading = await findReading(userId, readingId);
+  return formatReading(reading);
+}
+
+export async function updateReading(userId, readingId, input) {
+  validateUserId(userId);
+  validateReadingId(readingId);
+  const changes = validateReadingChanges(input);
+
+  try {
+    const updatedReading = await prisma.reading.update({
+      where: { id: readingId, userId },
+      data: changes,
+    });
+    return formatReading(updatedReading);
+  } catch (error) {
+    if (error.code === 'P2025') throw readingNotFound();
+
+    if (error.code === 'P2002') {
+      // The patient may have changed only the date or only the slot.
+      const original = await findReading(userId, readingId);
+      const date = changes.date ?? original.date;
+      const slot = changes.slot ?? original.slot;
+      await handleSlotConflict(userId, date, slot, readingId);
+    }
+    throw error;
+  }
+}
+
+export async function deleteReading(userId, readingId) {
+  validateUserId(userId);
+  validateReadingId(readingId);
+
+  try {
+    return await prisma.reading.delete({
+      where: { id: readingId, userId },
+      select: { id: true },
+    });
+  } catch (error) {
+    if (error.code === 'P2025') throw readingNotFound();
+    throw error;
+  }
+}

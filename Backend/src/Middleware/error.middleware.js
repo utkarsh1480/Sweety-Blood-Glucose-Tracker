@@ -7,7 +7,10 @@ const statusByCode = {
   INVALID_TOKEN: 401,
   USER_NOT_FOUND: 401,
   ROUTE_NOT_FOUND: 404,
+  READING_NOT_FOUND: 404,
   EMAIL_ALREADY_EXISTS: 409,
+  DUPLICATE_READING: 409,
+  DAILY_LIMIT_REACHED: 409,
 };
 
 export function notFound(_req, _res, next) {

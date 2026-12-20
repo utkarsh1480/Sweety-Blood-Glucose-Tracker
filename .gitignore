@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.neon
+.neon.*
+Backend/generated/prisma/
+*.log
+.DS_Store

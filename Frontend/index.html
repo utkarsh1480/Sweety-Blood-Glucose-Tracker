@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/sweety.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Match the saved appearance while React is loading. -->
+    <script>
+      let preference
+      try {
+        preference = localStorage.getItem('sweety:theme')
+      } catch {
+        preference = 'system'
+      }
+      const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      if (preference === 'dark' || (preference !== 'light' && systemDark)) {
+        document.documentElement.classList.add('dark')
+      }
+    </script>
+    <style>html.dark { color-scheme: dark; background: #0a0a0a; }</style>
+    <title>Sweety · Glucose logbook</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

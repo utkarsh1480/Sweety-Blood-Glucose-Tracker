@@ -1,0 +1,59 @@
+.sweety-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--background) 52%, transparent);
+  backdrop-filter: blur(2px);
+  perspective: 600px;
+  /* Skip the popup entirely for fast requests. */
+  animation: sweety-fade 160ms 180ms backwards;
+}
+
+/* Multiple dashboard panels can be waiting for data at once. */
+.sweety-loader ~ .sweety-loader {
+  display: none;
+}
+
+.sweety-loader-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 90vw;
+  padding: 16px 24px 16px 19px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  box-shadow: 0 12px 32px -10px rgb(0 0 0 / 16%), 0 2px 5px rgb(0 0 0 / 4%);
+  animation: sweety-lift 280ms 180ms cubic-bezier(.2,.8,.2,1) backwards;
+}
+
+.sweety-loader-highlight {
+  transform-origin: 16px 22px;
+  animation: sweety-spin 900ms linear infinite;
+}
+
+@keyframes sweety-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sweety-lift {
+  from { transform: translate3d(0, 10px, -36px) rotateX(-14deg); }
+  to { transform: none; }
+}
+
+@keyframes sweety-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sweety-loader-card { animation: none; }
+  .sweety-loader-highlight { animation: sweety-fade 950ms ease-in-out infinite alternate; }
+}

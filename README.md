@@ -4,6 +4,13 @@ Sweety helps patients log up to four glucose readings a day and see how their re
 
 I built Sweety with React, Vite, Node.js, Express, Prisma and PostgreSQL.
 
+Bonus Points Completed
+- Pagination — Fetch readings one page at a time.
+- Monthly Chart — Interactive glucose trend chart using Recharts.
+- Docker — Run PostgreSQL, backend and frontend using Docker Compose.
+- Frontend Tests — Reading form validation using React Testing Library.
+- Doctor Role — Doctors can accept patient requests and view assigned patients’ reports.
+
 ## 1. Get the project
 
 Clone the repository and open the project folder.

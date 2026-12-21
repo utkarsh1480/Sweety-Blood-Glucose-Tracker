@@ -11,7 +11,7 @@ vi.mock('../src/config/db.js', () => ({
 }));
 
 const input = { name: 'Sam', email: 'sam@example.com', password: 'a real passphrase' };
-const profile = { id: randomUUID(), name: input.name, email: input.email, createdAt: new Date() };
+const profile = { id: randomUUID(), name: input.name, email: input.email, role: 'PATIENT', createdAt: new Date() };
 
 beforeEach(() => {
   vi.stubEnv('JWT_SECRET', randomBytes(32).toString('hex'));
@@ -38,6 +38,7 @@ describe('mounted authentication API', () => {
     prisma.user.create.mockResolvedValue(profile);
 
     const registration = await browser.post('/api/auth/register').send(mixed).expect(201);
+    expect(registration.body.data.user.role).toBe('PATIENT');
     expect(registration.headers['set-cookie']).toBeUndefined();
     const { data } = prisma.user.create.mock.calls[0][0];
     expect(data.email).toBe(input.email);
@@ -47,11 +48,13 @@ describe('mounted authentication API', () => {
     expect(prisma.user.findUnique).toHaveBeenLastCalledWith(expect.objectContaining({
       where: { email: input.email },
     }));
+    expect(login.body.data.user.role).toBe('PATIENT');
     expect(login.body.data.user).not.toHaveProperty('passwordHash');
     expect(login.body.data).not.toHaveProperty('token');
 
     prisma.user.findUnique.mockResolvedValueOnce(profile);
     const me = await browser.get('/api/auth/getMe').query({ userId: randomUUID() }).expect(200);
+    expect(me.body.data.user.role).toBe('PATIENT');
     expect(me.body.data.user.id).toBe(profile.id);
     expect(prisma.user.findUnique).toHaveBeenLastCalledWith(expect.objectContaining({
       where: { id: profile.id },
@@ -59,6 +62,13 @@ describe('mounted authentication API', () => {
 
     await browser.post('/api/auth/logout').expect(200);
     expectError(await browser.get('/api/auth/getMe'), 401, 'UNAUTHENTICATED');
+  });
+
+  it('rejects a role supplied during signup before accessing the database', async () => {
+    const response = await request(app).post('/api/auth/register').send({ ...input, role: 'DOCTOR' });
+    expectError(response, 400, 'VALIDATION_ERROR');
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    expect(prisma.user.create).not.toHaveBeenCalled();
   });
 
   it('detects duplicate emails after trimming and lowercasing', async () => {

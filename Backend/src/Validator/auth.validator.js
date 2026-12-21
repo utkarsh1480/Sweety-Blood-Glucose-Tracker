@@ -16,6 +16,8 @@ const password = z.string('Enter a password.')
 
 const login = z.object({ email, password });
 const registration = login.extend({
+  // Public signups use the database default (PATIENT).
+  role: z.never('You cannot choose a role during registration.').optional(),
   name: z.string('Enter your name.').trim()
     .min(1, 'Enter your name.')
     .max(100, 'Name must contain at most 100 characters.'),

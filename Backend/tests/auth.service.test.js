@@ -10,10 +10,10 @@ vi.mock('../src/config/db.js', () => ({
   prisma: { user: { findUnique: vi.fn(), create: vi.fn() } },
 }));
 
-const user = { id: randomUUID(), name: 'Sam', email: 'sam@example.com', createdAt: new Date() };
+const user = { id: randomUUID(), name: 'Sam', email: 'sam@example.com', role: 'PATIENT', createdAt: new Date() };
 const credentials = { email: ' Sam@Example.com ', password: '  sample passphrase  ' };
 const registration = { ...credentials, name: ' Sam ' };
-const publicFields = { id: true, name: true, email: true, createdAt: true };
+const publicFields = { id: true, name: true, email: true, role: true, createdAt: true };
 
 beforeEach(() => {
   vi.stubEnv('JWT_SECRET', randomBytes(32).toString('hex'));

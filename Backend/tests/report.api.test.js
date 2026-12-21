@@ -7,7 +7,7 @@ import { prisma } from '../src/config/db.js';
 import { generateToken } from '../src/utils/token.js';
 
 vi.mock('../src/config/db.js', () => ({
-  prisma: { reading: { findMany: vi.fn() } },
+  prisma: { user: { findUnique: vi.fn() }, reading: { findMany: vi.fn() } },
 }));
 
 const userId = randomUUID();
@@ -15,8 +15,7 @@ let cookie;
 
 beforeEach(() => {
   vi.stubEnv('JWT_SECRET', randomBytes(32).toString('hex'));
-  // The existing auth middleware logs the token. Keep test sessions out of the output.
-  vi.spyOn(console, 'log').mockImplementation(() => {});
+  prisma.user.findUnique.mockResolvedValue({ role: 'PATIENT' });
   cookie = SESSION_COOKIE + '=' + generateToken(userId);
 });
 

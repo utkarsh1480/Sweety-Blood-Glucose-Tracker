@@ -5,8 +5,10 @@ import readingRouter from './src/Routes/reading.route.js';
 import reportRouter from './src/Routes/report.route.js';
 import { errorHandler, notFound } from './src/Middleware/error.middleware.js';
 import { authMiddleware } from './src/Middleware/auth.middleware.js';
+import { requireRole } from './src/Middleware/role.middleware.js';
 
 const app = express();
+const patientOnly = requireRole('PATIENT');
 
 app.use(express.json());
 app.use(cookieParser());
@@ -20,8 +22,8 @@ app.get('/health', (req, res) => {
 
 app.use('/api/auth', authRouter);
 
-app.use('/api/readings',authMiddleware, readingRouter);
-app.use('/api/reports', authMiddleware, reportRouter);
+app.use('/api/readings', authMiddleware, patientOnly, readingRouter);
+app.use('/api/reports', authMiddleware, patientOnly, reportRouter);
 
 
 app.use(notFound);

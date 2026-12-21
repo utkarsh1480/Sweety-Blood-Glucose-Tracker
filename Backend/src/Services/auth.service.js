@@ -4,7 +4,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 import { generateToken } from '../utils/token.js';
 
-const publicFields = { id: true, name: true, email: true, createdAt: true };
+const publicFields = { id: true, name: true, email: true, role: true, createdAt: true };
 
 function duplicateEmailError() {
   return new ApiError('EMAIL_ALREADY_EXISTS', 'An account with this email already exists.');

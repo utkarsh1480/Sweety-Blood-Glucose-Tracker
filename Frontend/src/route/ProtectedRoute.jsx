@@ -4,8 +4,7 @@ import { useAuth } from '@/context/AuthContext'
 
 function ProtectedRoute() {
   const { user, loading } = useAuth()
-
-  // Wait for getMe() before deciding whether to redirect.
+  
   if (loading) {
     return <Loader label="Checking your session…" />
   }
@@ -13,8 +12,7 @@ function ProtectedRoute() {
   if (!user) {
     return <Navigate to="/login" replace />
   }
-
-  return <Outlet />
+  return <Outlet key={user.id} />
 }
 
 export default ProtectedRoute

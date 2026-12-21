@@ -8,6 +8,14 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card'
 
+function notifyOtherTabs() {
+  try {
+    localStorage.setItem('sweety:login', Date.now().toString())
+  } catch {
+    console.warn('Could not notify other tabs about login.')
+  }
+}
+
 function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -28,6 +36,7 @@ function Login() {
     try {
       const response = await login({ email: email.trim(), password })
       setUser(response.data.user)
+      notifyOtherTabs()
       navigate('/dashboard', { replace: true })
     } catch (err) {
       setError(err.response?.data?.message || 'Could not sign in. Please try again.')

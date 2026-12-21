@@ -17,6 +17,12 @@ export function validateDoctorId(doctorId) {
   }
 }
 
+export function validatePatientId(patientId) {
+  if (!z.uuid().safeParse(patientId).success) {
+    throw new ApiError('VALIDATION_ERROR', 'Invalid patient ID.');
+  }
+}
+
 export function validateRequestId(requestId) {
   if (!z.uuid().safeParse(requestId).success) {
     throw new ApiError('VALIDATION_ERROR', 'Invalid request ID.');

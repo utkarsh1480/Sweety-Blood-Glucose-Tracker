@@ -8,6 +8,7 @@ import { generateToken } from '../src/utils/token.js';
 
 vi.mock('../src/config/db.js', () => ({
   prisma: {
+    reading: { findMany: vi.fn() },
     user: { findUnique: vi.fn(), findMany: vi.fn() },
     doctorPatient: {
       findUnique: vi.fn(), create: vi.fn(), findMany: vi.fn(), update: vi.fn(),
@@ -44,6 +45,7 @@ it.each([
   ['get', '/api/doctors/requests', 'PATIENT'],
   ['post', sendPath, 'PATIENT'],
   ['get', '/api/patients', 'DOCTOR'],
+  ['get', '/api/patients/' + patientId + '/reports', 'DOCTOR'],
   ['get', '/api/patients/requests', 'DOCTOR'],
   ['patch', replyPath, 'DOCTOR'],
 ])('protects %s %s from missing and wrong-role sessions', async (method, path, role) => {
@@ -106,3 +108,46 @@ it('rejects invalid decisions and hides unavailable requests', async () => {
   prisma.doctorPatient.update.mockRejectedValue({ code: 'P2025' });
   await reply('ACCEPTED').expect(404);
 });
+
+const reportPath = '/api/patients/' + patientId + '/reports';
+
+it('checks the exact doctor and patient before fetching reports', async () => {
+  prisma.doctorPatient.findUnique.mockResolvedValue(null);
+  await request(app).get(reportPath).query({ date: '2024-02-29' }).set('Cookie', doctorCookie).expect(403);
+  expect(prisma.doctorPatient.findUnique.mock.calls[0][0].where).toMatchObject({
+    doctorId_patientId: { doctorId, patientId },
+    status: 'ACCEPTED',
+    doctor: { role: 'DOCTOR' },
+    patient: { role: 'PATIENT' },
+  });
+  expect(prisma.reading.findMany).not.toHaveBeenCalled();
+});
+
+it('returns the same daily and monthly reports as the assigned patient sees', async () => {
+  prisma.doctorPatient.findUnique.mockResolvedValue({ patientId });
+  prisma.reading.findMany.mockResolvedValue([
+    { id: randomUUID(), date: new Date('2024-01-31'), slot: 'AFTER_LUNCH', value: 110 },
+    { id: randomUUID(), date: new Date('2024-02-29'), slot: 'MORNING_FASTING', value: 95 },
+  ]);
+  const query = { date: '2024-02-29' };
+  const doctor = await request(app).get(reportPath).query(query).set('Cookie', doctorCookie).expect(200);
+  expect(doctor.headers['cache-control']).toBe('no-store');
+  expect(prisma.reading.findMany.mock.calls[0][0].where.userId).toBe(patientId);
+  const patient = await request(app).get('/api/reports').query(query).set('Cookie', patientCookie).expect(200);
+  expect(doctor.body).toEqual(patient.body);
+  expect(doctor.body.data.daily.average).toBe(95);
+  expect(doctor.body.data.previousMonth.average).toBe(110);
+});
+
+it('rejects an invalid patient ID before looking up the assignment', async () => {
+  await request(app).get('/api/patients/bad/reports').set('Cookie', doctorCookie).expect(400);
+  expect(prisma.doctorPatient.findUnique).not.toHaveBeenCalled();
+});
+
+it.each([{}, { date: '2024-02-30' }, { date: '2024-02-29', userId: randomUUID() }])(
+  'applies the existing report validation to %j', async query => {
+    prisma.doctorPatient.findUnique.mockResolvedValue({ patientId });
+    await request(app).get(reportPath).query(query).set('Cookie', doctorCookie).expect(400);
+    expect(prisma.reading.findMany).not.toHaveBeenCalled();
+  }
+);

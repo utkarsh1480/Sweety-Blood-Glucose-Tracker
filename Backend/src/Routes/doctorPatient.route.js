@@ -6,6 +6,7 @@ import {
   getPatientRequests,
   respondToRequest,
   getMyPatients,
+  getPatientReports,
 } from '../Controller/doctorPatient.controller.js';
 
 // Patients browse doctors and send requests.
@@ -17,5 +18,6 @@ doctorsRouter.post('/:doctorId/requests', sendRequest);
 // Doctors review requests and see their accepted patients.
 export const patientsRouter = express.Router();
 patientsRouter.get('/', getMyPatients);
+patientsRouter.get('/:patientId/reports', getPatientReports);
 patientsRouter.get('/requests', getPatientRequests);
 patientsRouter.patch('/requests/:requestId', respondToRequest);

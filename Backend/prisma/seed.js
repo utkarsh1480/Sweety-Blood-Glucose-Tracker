@@ -6,7 +6,6 @@ const email = 'demo@example.com';
 const slots = Object.values(ReadingSlot);
 
 function buildReadings() {
-  // Use the same calendar day as the reading validator, even on a UTC server.
   const today = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }));
   const start = new Date(today);
   start.setUTCMonth(start.getUTCMonth() - 1, 1);
@@ -17,7 +16,7 @@ function buildReadings() {
   let loggedDays = 0;
 
   while (date >= start) {
-    // Fill three days out of every ten, starting with today.
+
     if ([0, 3, 7].includes(daysAgo % 10)) {
       const slotCount = [4, 2, 3, 1][loggedDays % 4];
 
@@ -45,7 +44,6 @@ async function main() {
   const readings = buildReadings();
   const passwordHash = await hashPassword('Demo@123');
 
-  // Prisma saves the new user and their readings together, or rolls back both.
   await prisma.user.create({
     data: {
       name: 'Demo User',

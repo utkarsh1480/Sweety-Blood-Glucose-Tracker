@@ -1,8 +1,10 @@
 import { prisma } from '../config/db.js';
+import * as reportService from './report.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import {
   validateSessionId,
   validateDoctorId,
+  validatePatientId,
   validateRequestId,
   validateResponse,
 } from '../Validator/doctorPatient.validation.js';
@@ -132,4 +134,26 @@ export async function getMyPatients(doctorId) {
     orderBy: { updatedAt: 'desc' },
   });
   return connections.map(connection => connection.patient);
+}
+
+export async function getPatientReports(doctorId, patientId, query) {
+  validateSessionId(doctorId);
+  validatePatientId(patientId);
+
+  // Check the signed-in doctor's assignment before reading any glucose data.
+  const assignment = await prisma.doctorPatient.findUnique({
+    where: {
+      doctorId_patientId: { doctorId, patientId },
+      status: 'ACCEPTED',
+      doctor: { role: 'DOCTOR' },
+      patient: { role: 'PATIENT' },
+    },
+    select: { patientId: true },
+  });
+
+  if (!assignment) {
+    throw new ApiError('FORBIDDEN', 'You do not have access to this patient’s reports.');
+  }
+
+  return reportService.getReports(assignment.patientId, query);
 }

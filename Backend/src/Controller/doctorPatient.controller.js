@@ -53,3 +53,14 @@ export async function getMyPatients(req, res) {
   res.set('Cache-Control', 'no-store');
   return res.status(200).json({ success: true, data: { patients } });
 }
+
+export async function getPatientReports(req, res) {
+  const reports = await doctorPatientService.getPatientReports(
+    req.userId,
+    req.params.patientId,
+    req.query,
+  );
+
+  res.set('Cache-Control', 'no-store');
+  return res.status(200).json({ success: true, data: reports });
+}

@@ -16,14 +16,30 @@ enum ReadingSlot {
   AFTER_DINNER
 }
 
+enum Role {
+  PATIENT
+  DOCTOR
+}
+
+enum RequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
 model User {
   id           String    @id @default(uuid()) @db.Uuid
   name         String    @db.VarChar(100)
   email        String    @unique @db.VarChar(255)
   passwordHash String
+  role         Role      @default(PATIENT)
   createdAt    DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
   readings     Reading[]
+
+  // Patients send requests. Doctors receive them.
+  sentRequests     DoctorPatient[] @relation("PatientRequests")
+  receivedRequests DoctorPatient[] @relation("DoctorRequests")
 }
 
 model Reading {
@@ -38,4 +54,22 @@ model Reading {
   updatedAt DateTime    @updatedAt @db.Timestamptz(3)
 
   @@unique([userId, date, slot])
+}
+
+// Only ACCEPTED requests should grant a doctor access to patient reports.
+model DoctorPatient {
+  id        String        @id @default(uuid()) @db.Uuid
+  doctorId  String        @db.Uuid
+  patientId String        @db.Uuid
+  status    RequestStatus @default(PENDING)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+
+  doctor  User @relation("DoctorRequests", fields: [doctorId], references: [id], onDelete: Restrict)
+  patient User @relation("PatientRequests", fields: [patientId], references: [id], onDelete: Restrict)
+
+  // One request per pair. A patient can still connect with multiple doctors.
+  @@unique([doctorId, patientId])
+  @@index([doctorId, status])
+  @@index([patientId, status])
 }

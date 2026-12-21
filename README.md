@@ -1,99 +1,174 @@
 # Sweety — Blood Glucose Tracker
 
-React + Vite, Express, Prisma and PostgreSQL. Record up to four readings per day, browse the Logbook and view daily, month-to-date and previous-month reports.
+Sweety helps patients log up to four glucose readings a day and see how their readings change over time. A patient can invite a doctor to view their reports. Once the doctor accepts, they get read-only access.
 
-## Quick start with local PostgreSQL
+I built Sweety with React, Vite, Node.js, Express, Prisma and PostgreSQL.
 
-Install [Docker Desktop](https://docs.docker.com/get-started/get-docker/) or Docker Engine with Compose v2. Start Docker, then run these commands from the repository root. The first build needs internet access. No Neon credentials or local Node installation are required.
+## 1. Get the project
 
-```sh
-docker compose up --build -d
-docker compose ps
+Clone the repository and open the project folder.
+
+```bash
+git clone https://github.com/utkarsh1480/Sweety-Blood-Glucose-Tracker.git
+cd Sweety-Blood-Glucose-Tracker
 ```
 
-Open [Sweety](http://localhost:5173). Sign in with `demo@example.com` and `Demo@123` or register a new test account. The demo credentials are public. Use fictional data only.
+This is the **project root**. It contains the `Backend` and `Frontend` folders.
 
-The local stack starts PostgreSQL 17, waits until it accepts connections, applies the existing migrations, checks both tables and runs the demo seed. The seed skips an existing demo account. The frontend starts once the API passes its health check.
+For the quickest local setup, skip to [Run with Docker](#5-run-with-docker). To run the app yourself with Neon, follow steps 2–4.
 
-| Service | How to reach it |
-| --- | --- |
-| React and Vite | http://localhost:5173 |
-| Express health check | http://localhost:3000/health |
-| PostgreSQL | Internal Docker network only, at `db:5432` |
+## 2. Install dependencies
 
-The app uses `/api` on the frontend origin. Vite forwards those requests to `http://backend:3000` inside Compose. Browser ports are bound to the local machine. The local database credentials in the Compose file are only for this private development stack.
+Install [Node.js 24](https://nodejs.org/en/download) with npm, then run these commands from the project root.
 
-### Stop, restart and keep data
-
-```sh
-docker compose down
-docker compose up -d
-```
-
-The named `postgres_data` volume keeps local users and readings across restarts. Avoid `down -v` because it removes that volume. The local backend generates a new signing key on startup, so sign in again after a backend restart. Rebuild with `docker compose up --build -d` after source or dependency changes.
-
-## Switch to an existing Neon database
-
-Use one mode at a time. The local and Neon databases are independent. Switching modes never copies users or readings between them.
-
-1. Stop the local stack with `docker compose down`.
-2. Keep your existing `Backend/.env`. For a new setup, copy `Backend/.env.example` to `Backend/.env` and follow the [backend setup guide](Backend/README.md). Use a Neon development database with the Sweety schema already applied. Keep secrets out of Git.
-3. Start the standalone Neon stack from the repository root.
-
-```sh
-docker compose -f docker-compose.neon.yml up --build -d
-docker compose -f docker-compose.neon.yml ps
-```
-
-Only the backend reads `Backend/.env` at runtime. The Neon stack starts Express and Vite. It runs a connection check on startup, with no migrations or automatic seed. **Using the app in Neon mode writes to the configured Neon database.** Sign in with an account that exists there. The local demo login only works there if you created it separately.
-
-To return to local PostgreSQL, stop the Neon stack first. Use the files separately. Combining them with multiple `-f` flags could mix their settings.
-
-```sh
-docker compose -f docker-compose.neon.yml down
-docker compose up -d
-```
-
-Refresh the page and sign in again after switching. Both modes are for local development over HTTP.
-
-## Run without Docker
-
-Use Node.js 24. Follow [Backend setup](Backend/README.md) for environment variables, database setup and optional demo data. In two terminals from the repository root, run the following.
-
-```sh
-# Terminal 1
+```bash
 cd Backend
 npm ci
+cd ../Frontend
+npm ci
+cd ..
+```
+
+The backend install also generates the Prisma client.
+
+## 3. Set up PostgreSQL with Neon
+
+1. Create a project in [Neon](https://console.neon.tech/) and open **Connect**.
+2. Copy the example settings into a new file. Skip this command if you already have `Backend/.env`.
+
+   ```bash
+   cp Backend/.env.example Backend/.env
+   ```
+
+3. Generate a private key for signing login sessions.
+
+   ```bash
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   ```
+
+4. Open `Backend/.env` and fill in these values. Use the same Neon branch and database for both URLs.
+
+   | Variable | What to enter |
+   | --- | --- |
+   | `DATABASE_URL` | Copy the Neon connection string with pooling on. Express uses this connection. |
+   | `DIRECT_URL` | Turn pooling off and copy the direct connection string. Prisma uses it to set up the tables. |
+   | `JWT_SECRET` | Paste the key you generated in step 3. |
+   | `PORT` | Keep `3000`. |
+   | `NODE_ENV` | Keep `development` for local use. |
+
+5. Apply the database migrations and check the connection.
+
+   ```bash
+   cd Backend
+   npm run db:setup
+   ```
+
+Keep `Backend/.env` private. The React app sends requests through `/api`, so it doesn't need database credentials.
+
+## 4. Start the server and client
+
+**Terminal 1 — Server**
+
+Stay in `Backend` after step 3 and start Express.
+
+```bash
 npm start
 ```
 
-```sh
-# Terminal 2
+Open the [health check](http://localhost:3000/health) to confirm the server is running.
+
+**Terminal 2 — Client**
+
+Open a second terminal in the project root and start React.
+
+```bash
 cd Frontend
-npm ci
 npm run dev
 ```
 
-Without a proxy override, Vite forwards requests to `http://localhost:3000`.
+Open [Sweety](http://localhost:5173) and create a patient account, or [add demo accounts](#7-add-demo-accounts).
 
-## Tests
+## 5. Run with Docker
 
-With the local stack running, run the suites inside the containers.
+Install and open [Docker Desktop](https://www.docker.com/products/docker-desktop/), then run the commands below from the project root.
+Choose one setup at a time. Stop any local servers using ports `3000` and `5173` first.
 
-```sh
-docker compose exec backend npm test
-docker compose exec frontend npm test
+### Local PostgreSQL
+
+This starts PostgreSQL, Express and React, creates the tables and adds a demo patient. You don't need a Neon account or an environment file.
+
+```bash
+docker compose up --build -d
 ```
 
-Alternatively, run `npm test` in each directory after installing dependencies. The frontend tests use React Testing Library with a mocked reading service. Run `npm run build` in `Frontend` to check the production build.
+Open [Sweety](http://localhost:5173). To stop the app and keep your local data, run `docker compose down`.
 
-## Troubleshooting
+### Existing Neon database
 
-- **Port already in use** — Stop the other development server or use the following command in macOS or Linux. It opens Sweety on [port 5174](http://localhost:5174) and Express on port 3001. Internal container addresses stay the same.
+Complete step 3 first. This setup uses `Backend/.env` and starts only Express and React. It doesn't copy your local data or add demo accounts automatically.
 
-  ```sh
-  SWEETY_WEB_PORT=5174 SWEETY_API_PORT=3001 docker compose up --build -d
-  ```
+```bash
+docker compose -f docker-compose.neon.yml up --build -d
+```
 
-- **Slow startup** — Inspect `docker compose logs --tail=50 db backend`. In Neon mode use `docker compose -f docker-compose.neon.yml logs --tail=50 backend`. Avoid sharing environment values or access tokens.
-- **Database not ready** — Check the Docker engine, internet access for Neon, and that the selected database has the expected tables. The local setup applies migrations automatically.
+Open [Sweety](http://localhost:5173). To stop it, run `docker compose -f docker-compose.neon.yml down`.
+
+## 6. Run the tests
+
+Start each example from the project root after installing dependencies.
+
+**React tests** use React Testing Library and Vitest to check forms, navigation, doctor requests and reports.
+
+```bash
+cd Frontend
+npm test
+```
+
+In `Frontend`, run `npm run test:watch` to rerun tests as you edit files. Press `Ctrl+C` to stop.
+
+**Backend tests** check authentication, reading validation, reports and doctor access.
+
+```bash
+cd Backend
+npm test
+```
+
+**Using local Docker?** Run both test suites inside the running containers.
+
+```bash
+docker compose exec frontend npm test
+docker compose exec backend npm test
+```
+
+## 7. Add demo accounts
+
+Run these commands from `Backend` after database setup. Use a development database and fictional readings only.
+
+| Command | What it creates |
+| --- | --- |
+| `npm run seed` | A demo patient with sample readings. Sign in with `demo@example.com` and `Demo@123`. |
+| `npm run seed:doctor` | Up to 15 demo doctors. On a fresh database, it also creates a patient with sample readings and connects them to Dr. Sharma. |
+
+The scripts skip existing emails. The doctor seed prints new passwords **once**, so save them before closing the terminal.
+
+To try the doctor view, sign in as `doctor@example.com` with the printed password. Go to **My Patients → View report** to see the readings for `patient@example.com`.
+
+With local Docker, the demo patient is already set up. Run this from the project root to add the doctors.
+
+```bash
+docker compose exec backend npm run seed:doctor
+```
+
+## Notes
+
+### Assumptions
+
+- Sweety uses India time for dates. Patients can log one whole-number reading per slot, from 40 to 600 mg/dL.
+- Month-to-date starts on the first day of the selected month. The monthly report covers the full previous month.
+- A patient can connect with multiple doctors. Each doctor can view reports only after accepting that patient's request.
+
+### What I'd improve with more time
+
+- Add live chat or video calls so patients can discuss their readings directly with their doctor.
+- Let patients withdraw a pending request or stop sharing reports with a doctor.
+- Give each doctor and patient a unique profile code so people with the same name are easier to identify.

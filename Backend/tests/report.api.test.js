@@ -88,6 +88,7 @@ describe('GET /api/reports', () => {
   });
 
   it.each([
+    { date: '2024-03-15', page: '1', limit: '20' },
     {}, { date: '' }, { date: '2023-02-29' }, { date: '2999-01-01' },
     { date: ['2024-03-01', '2024-03-02'] }, { date: '2024-03-15', userId: randomUUID() },
   ])('rejects invalid query %j before querying the database', async (query) => {

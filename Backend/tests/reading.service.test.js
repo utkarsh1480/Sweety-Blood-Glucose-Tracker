@@ -92,6 +92,41 @@ describe('Adding readings', () => {
   });
 });
 
+describe('Reading pagination', () => {
+  it.each([
+    [{ page: '2', limit: '10' }, 10, 10],
+    [{ page: '3' }, 40, 20],
+    [{ limit: '100' }, 0, 100],
+  ])('applies skip and take for %j', async (query, skip, take) => {
+    prisma.reading.findMany.mockResolvedValue([row]);
+    expect(await getReadings(userId, query)).toEqual([{ ...input, id }]);
+    expect(prisma.reading.findMany).toHaveBeenCalledWith({
+      where: { userId },
+      orderBy: [{ date: 'desc' }, { slot: 'asc' }],
+      skip,
+      take,
+    });
+  });
+
+  it('keeps the date filter and returns an empty page past the last reading', async () => {
+    prisma.reading.findMany.mockResolvedValue([]);
+    const query = { date: input.date, page: '5', limit: '1' };
+    expect(await getReadings(userId, query)).toEqual([]);
+    expect(prisma.reading.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { userId, date }, skip: 4, take: 1,
+    }));
+  });
+
+  it.each([
+    { page: '0' }, { page: '-1' }, { page: '1.5' }, { page: '2147483648' },
+    { limit: '' }, { limit: '0' }, { limit: '101' }, { limit: 'abc' },
+    { page: ['1', '2'] }, { limit: ['1', '3'] },
+  ])('rejects invalid pagination %j before querying the database', async (query) => {
+    await expect(getReadings(userId, query)).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+    expect(prisma.reading.findMany).not.toHaveBeenCalled();
+  });
+});
+
 describe('Reading history and ownership', () => {
   it('never lists readings without a verified user ID', async () => {
     await expect(getReadings(undefined)).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });

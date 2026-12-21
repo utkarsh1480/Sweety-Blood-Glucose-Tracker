@@ -5,7 +5,7 @@ import {
   validateReadingId,
   validateReading,
   validateReadingChanges,
-  validateReadingFilters,
+  validateReadingList,
 } from '../Validator/reading.validation.js';
 
 function formatReading(reading) {
@@ -77,16 +77,26 @@ export async function createReading(userId, input) {
 
 export async function getReadings(userId, query = {}) {
   validateUserId(userId);
-  const { date } = validateReadingFilters(query);
+  const { date, page, limit } = validateReadingList(query);
 
   const filter = { userId };
   if (date) filter.date = date;
 
-  const readings = await prisma.reading.findMany({
+  const options = {
     where: filter,
     orderBy: [{ date: 'desc' }, { slot: 'asc' }],
-  });
+  };
 
+  // Without pagination, the dashboard and reports need the full history.
+  if (page !== undefined || limit !== undefined) {
+    const currentPage = page ?? 1;
+    const pageSize = limit ?? 20;
+
+    options.skip = (currentPage - 1) * pageSize;
+    options.take = pageSize;
+  }
+
+  const readings = await prisma.reading.findMany(options);
   return readings.map(formatReading);
 }
 

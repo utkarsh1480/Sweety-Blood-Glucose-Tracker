@@ -136,9 +136,19 @@ An occupied slot and a full day each have their own conflict message.
 ## Reading controller
 
 `src/Controller/reading.controller.js` gets the reading ID from `req.params.id`,
-the optional date filter from `req.query` and new or edited values from `req.body`.
+optional date and pagination filters from `req.query` and new or edited values from `req.body`.
 A successful response contains `data.reading` for one reading, `data.readings`
 for a list or `data.id` after deletion. The error middleware handles service errors.
 
-The controller tests use a temporary Express app. The main app does not expose
-reading routes yet.
+### Reading pagination
+
+Sign in first. `GET /api/readings?page=2&limit=10` returns readings 11–20
+in `data.readings`, newest day first and then morning through dinner.
+Pages count individual readings, so a day can span two pages.
+
+- Omit both parameters to get the full history, as the frontend does.
+- Supply either parameter to enable pagination. Defaults are page 1 and limit 20.
+- Use whole numbers from 1 to 2,147,483,647 for page and 1 to 100 for limit.
+  Invalid or repeated parameters return HTTP 400.
+- Add `date=2024-02-29` to filter before paging. A page past the last
+  reading returns an empty array.

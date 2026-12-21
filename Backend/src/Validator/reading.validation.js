@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import { ReadingSlot } from '../../generated/prisma/enums.ts';
 import { ApiError } from '../utils/ApiError.js';
-
-// Use the same calendar day even when the server runs in a different time zone.
 const calendar = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Kolkata',
   year: 'numeric',
@@ -12,7 +10,6 @@ const calendar = new Intl.DateTimeFormat('en-CA', {
 
 function isTodayOrEarlier(date) {
   const today = calendar.format(new Date());
-  // Both dates are YYYY-MM-DD, so they sort in calendar order.
   return date <= today;
 }
 
@@ -37,13 +34,28 @@ const readingSchema = z.strictObject({
   value: z.int({ error: valueError }).min(40, rangeError).max(600, rangeError),
 });
 
-// For an edit, allow any combination of the three fields, but never an empty edit.
+
 const updateSchema = readingSchema.partial().refine(
   (input) => input.date !== undefined || input.slot !== undefined || input.value !== undefined,
   'Provide at least one field to update.',
 );
 
 const filterSchema = z.strictObject({ date: readingDate.optional() });
+
+
+function positiveInteger(name, max) {
+  const message = `${name} must be a whole number between 1 and ${max}.`;
+  return z.string(message)
+    .regex(/^[1-9]\d*$/, message)
+    .transform(Number)
+    .refine(value => value <= max, message);
+}
+
+
+const readingListSchema = filterSchema.extend({
+  page: positiveInteger('Page', 2147483647).optional(),
+  limit: positiveInteger('Limit', 100).optional(),
+});
 
 function validate(schema, input) {
   const result = schema.safeParse(input);
@@ -69,3 +81,4 @@ export function validateReadingId(readingId) {
 export const validateReading = (input) => validate(readingSchema, input);
 export const validateReadingChanges = (input) => validate(updateSchema, input);
 export const validateReadingFilters = (query) => validate(filterSchema, query);
+export const validateReadingList = (query) => validate(readingListSchema, query);

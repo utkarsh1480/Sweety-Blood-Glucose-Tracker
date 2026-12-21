@@ -35,7 +35,13 @@ const readingSchema = z.strictObject({
 });
 
 
-const updateSchema = readingSchema.partial().refine(
+// Only accept the exact millisecond timestamp returned by the API.
+const version = z.iso.datetime({
+  precision: 3,
+  error: 'A valid updatedAt is required. Refresh the reading and try again.',
+}).transform(value => new Date(value));
+
+const updateSchema = readingSchema.partial().extend({ updatedAt: version }).refine(
   (input) => input.date !== undefined || input.slot !== undefined || input.value !== undefined,
   'Provide at least one field to update.',
 );
@@ -79,6 +85,7 @@ export function validateReadingId(readingId) {
 }
 
 export const validateReading = (input) => validate(readingSchema, input);
+export const validateReadingVersion = (input) => validate(version, input);
 export const validateReadingChanges = (input) => validate(updateSchema, input);
 export const validateReadingFilters = (query) => validate(filterSchema, query);
 export const validateReadingList = (query) => validate(readingListSchema, query);

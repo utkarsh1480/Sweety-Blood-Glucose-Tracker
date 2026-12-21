@@ -46,7 +46,7 @@ export async function updateReading(req, res) {
 
 export async function deleteReading(req, res) {
   const readingId = req.params.id;
-  const deletedReading = await readingService.deleteReading(req.userId, readingId);
+  const deletedReading = await readingService.deleteReading(req.userId, readingId, req.query.updatedAt);
 
   res.set('Cache-Control', 'no-store');
   return res.status(200).json({

@@ -5,6 +5,7 @@ import {
   validateReadingId,
   validateReading,
   validateReadingChanges,
+  validateReadingVersion,
   validateReadingList,
 } from '../Validator/reading.validation.js';
 
@@ -14,6 +15,7 @@ function formatReading(reading) {
     date: reading.date.toISOString().slice(0, 10),
     slot: reading.slot,
     value: reading.value,
+    updatedAt: reading.updatedAt.toISOString(),
   };
 }
 
@@ -108,19 +110,28 @@ export async function getReadingById(userId, readingId) {
   return formatReading(reading);
 }
 
+// A failed version check can also mean the row was deleted or belongs to someone else.
+async function explainFailedWrite(userId, readingId) {
+  await findReading(userId, readingId);
+  throw new ApiError('READING_CONFLICT', 'This reading changed elsewhere. Review the latest reading and try again.');
+}
+
 export async function updateReading(userId, readingId, input) {
   validateUserId(userId);
   validateReadingId(readingId);
-  const changes = validateReadingChanges(input);
+  const { updatedAt, ...changes } = validateReadingChanges(input);
+
+  // Always advance the version, even for two updates in the same millisecond.
+  const nextVersion = new Date(Math.max(Date.now(), updatedAt.getTime() + 1));
 
   try {
     const updatedReading = await prisma.reading.update({
-      where: { id: readingId, userId },
-      data: changes,
+      where: { id: readingId, userId, updatedAt },
+      data: { ...changes, updatedAt: nextVersion },
     });
     return formatReading(updatedReading);
   } catch (error) {
-    if (error.code === 'P2025') throw readingNotFound();
+    if (error.code === 'P2025') return explainFailedWrite(userId, readingId);
 
     if (error.code === 'P2002') {
       // The patient may have changed only the date or only the slot.
@@ -133,17 +144,15 @@ export async function updateReading(userId, readingId, input) {
   }
 }
 
-export async function deleteReading(userId, readingId) {
+export async function deleteReading(userId, readingId, version) {
   validateUserId(userId);
   validateReadingId(readingId);
+  const updatedAt = validateReadingVersion(version);
 
-  try {
-    return await prisma.reading.delete({
-      where: { id: readingId, userId },
-      select: { id: true },
-    });
-  } catch (error) {
-    if (error.code === 'P2025') throw readingNotFound();
-    throw error;
-  }
+  // The unique ID limits this conditional delete to at most one reading.
+  const result = await prisma.reading.deleteMany({
+    where: { id: readingId, userId, updatedAt },
+  });
+  if (result.count === 0) return explainFailedWrite(userId, readingId);
+  return { id: readingId };
 }

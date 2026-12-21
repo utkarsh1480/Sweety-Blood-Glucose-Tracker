@@ -53,7 +53,7 @@ export async function getReports(userId, query = {}) {
       userId,
       date: { gte: previousMonthStart, lte: date },
     },
-    select: { id: true, date: true, slot: true, value: true },
+    select: { id: true, date: true, slot: true, value: true, updatedAt: true },
     orderBy: [{ date: 'asc' }, { slot: 'asc' }],
   });
 
@@ -68,7 +68,7 @@ export async function getReports(userId, query = {}) {
       monthToDate.push(reading);
     }
     if (reading.date.getTime() === date.getTime()) {
-      daily.push({ id: reading.id, slot: reading.slot, value: reading.value });
+      daily.push({ id: reading.id, slot: reading.slot, value: reading.value, updatedAt: reading.updatedAt });
     }
   }
 

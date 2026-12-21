@@ -28,13 +28,14 @@ function GlucoseTrend({ date, refresh }) {
     let cancelled = false
 
     async function loadReadings() {
-      setReadings(null)
       setError('')
       try {
         const response = await getReadings()
         if (!cancelled) setReadings(response.data.readings)
       } catch (err) {
-        if (!cancelled) setError(err.response?.data?.message || 'Could not load the glucose trend.')
+        if (cancelled) return
+        setReadings(null)
+        setError(err.response?.data?.message || 'Could not load the glucose trend.')
       }
     }
 

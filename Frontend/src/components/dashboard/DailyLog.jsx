@@ -4,7 +4,7 @@ import { buttonVariants } from '@/components/ui/button'
 import ReadingEditor from '@/components/logbook/ReadingEditor'
 import { slots } from '@/data/readingSlots'
 
-function DailyLog({ daily, onChange }) {
+function DailyLog({ daily, onChange, onEditorChange }) {
   return (
     <section>
       <div className="mb-5 flex items-center justify-between">
@@ -21,6 +21,8 @@ function DailyLog({ daily, onChange }) {
               <span className="mr-auto font-medium">{label}</span>
               {reading ? (
                 <ReadingEditor
+                  key={reading.id}
+                  onEditorChange={onEditorChange}
                   reading={{ ...reading, date: daily.date }}
                   label={label}
                   showUnit

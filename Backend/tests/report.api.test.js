@@ -30,7 +30,7 @@ function getReports(query) {
 }
 
 function reading(date, slot, value) {
-  return { id: randomUUID(), date: new Date(date), slot, value };
+  return { id: randomUUID(), date: new Date(date), slot, value, updatedAt: new Date(date) };
 }
 
 describe('GET /api/reports', () => {
@@ -54,8 +54,8 @@ describe('GET /api/reports', () => {
     expect(res.body.data.daily).toEqual({
       date: '2024-03-15', count: 2, lowest: 90, highest: 142, average: 116,
       readings: [
-        { id: morning.id, slot: morning.slot, value: 90 },
-        { id: lunch.id, slot: lunch.slot, value: 142 },
+        { id: morning.id, slot: morning.slot, value: 90, updatedAt: morning.updatedAt.toISOString() },
+        { id: lunch.id, slot: lunch.slot, value: 142, updatedAt: lunch.updatedAt.toISOString() },
       ],
     });
     expect(res.body.data.monthToDate).toEqual({

@@ -16,7 +16,7 @@ vi.mock('../src/config/db.js', () => ({
       findMany: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
-      delete: vi.fn(),
+      deleteMany: vi.fn(),
       count: vi.fn(),
     },
   },
@@ -26,7 +26,8 @@ const userId = randomUUID();
 const id = randomUUID();
 const input = { date: '2024-02-29', slot: 'AFTER_LUNCH', value: 110 };
 const date = new Date('2024-02-29T00:00:00.000Z');
-const row = { ...input, date, id, userId };
+const updatedAt = '2024-02-29T12:00:00.000Z';
+const row = { ...input, date, id, userId, updatedAt: new Date(updatedAt) };
 
 afterEach(() => {
   vi.resetAllMocks();
@@ -41,7 +42,7 @@ describe('Adding readings', () => {
     expect(prisma.reading.create).toHaveBeenCalledWith({
       data: { userId, date, slot: input.slot, value },
     });
-    expect(result).toEqual({ ...input, id, value });
+    expect(result).toEqual({ ...input, id, value, updatedAt });
   });
 
   it.each([
@@ -59,7 +60,7 @@ describe('Adding readings', () => {
   ])('rejects %s on create and edit', async (_, fields) => {
     const error = { code: 'VALIDATION_ERROR' };
     await expect(createReading(userId, { ...input, ...fields })).rejects.toMatchObject(error);
-    await expect(updateReading(userId, id, fields)).rejects.toMatchObject(error);
+    await expect(updateReading(userId, id, { ...fields, updatedAt })).rejects.toMatchObject(error);
     expect(prisma.reading.create).not.toHaveBeenCalled();
     expect(prisma.reading.update).not.toHaveBeenCalled();
   });
@@ -68,11 +69,11 @@ describe('Adding readings', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2024-02-28T18:29:59Z'));
     await expect(createReading(userId, input)).rejects.toThrow('Date cannot be in the future.');
-    await expect(updateReading(userId, id, { date: input.date })).rejects.toThrow('Date cannot be in the future.');
+    await expect(updateReading(userId, id, { updatedAt, date: input.date })).rejects.toThrow('Date cannot be in the future.');
 
     vi.setSystemTime(new Date('2024-02-28T18:30:00Z'));
     prisma.reading.create.mockResolvedValue(row);
-    expect(await createReading(userId, input)).toEqual({ ...input, id });
+    expect(await createReading(userId, input)).toEqual({ ...input, id, updatedAt });
   });
 
   it('explains the occupied slot when two requests try to save it', async () => {
@@ -99,7 +100,7 @@ describe('Reading pagination', () => {
     [{ limit: '100' }, 0, 100],
   ])('applies skip and take for %j', async (query, skip, take) => {
     prisma.reading.findMany.mockResolvedValue([row]);
-    expect(await getReadings(userId, query)).toEqual([{ ...input, id }]);
+    expect(await getReadings(userId, query)).toEqual([{ ...input, id, updatedAt }]);
     expect(prisma.reading.findMany).toHaveBeenCalledWith({
       where: { userId },
       orderBy: [{ date: 'desc' }, { slot: 'asc' }],
@@ -136,7 +137,7 @@ describe('Reading history and ownership', () => {
 
   it('lists only this user’s readings in date and slot order', async () => {
     prisma.reading.findMany.mockResolvedValue([row]);
-    expect(await getReadings(userId)).toEqual([{ ...input, id }]);
+    expect(await getReadings(userId)).toEqual([{ ...input, id, updatedAt }]);
     expect(prisma.reading.findMany).toHaveBeenCalledWith({
       where: { userId },
       orderBy: [{ date: 'desc' }, { slot: 'asc' }],
@@ -154,25 +155,26 @@ describe('Reading history and ownership', () => {
   it('includes both IDs when looking up, changing or deleting a reading', async () => {
     prisma.reading.findUnique.mockResolvedValue(null);
     prisma.reading.update.mockRejectedValue({ code: 'P2025' });
-    prisma.reading.delete.mockRejectedValue({ code: 'P2025' });
+    prisma.reading.deleteMany.mockResolvedValue({ count: 0 });
 
     const error = { code: 'READING_NOT_FOUND' };
     await expect(getReadingById(userId, id)).rejects.toMatchObject(error);
-    await expect(updateReading(userId, id, { value: 120 })).rejects.toMatchObject(error);
-    await expect(deleteReading(userId, id)).rejects.toMatchObject(error);
+    await expect(updateReading(userId, id, { updatedAt, value: 120 })).rejects.toMatchObject(error);
+    await expect(deleteReading(userId, id, updatedAt)).rejects.toMatchObject(error);
 
     const scopedQuery = expect.objectContaining({ where: { id, userId } });
     expect(prisma.reading.findUnique).toHaveBeenCalledWith(scopedQuery);
-    expect(prisma.reading.update).toHaveBeenCalledWith(scopedQuery);
-    expect(prisma.reading.delete).toHaveBeenCalledWith(scopedQuery);
+    const versioned = expect.objectContaining({ where: { id, userId, updatedAt: row.updatedAt } });
+    expect(prisma.reading.update).toHaveBeenCalledWith(versioned);
+    expect(prisma.reading.deleteMany).toHaveBeenCalledWith(versioned);
   });
 
   it('shows one reading and returns its ID after deletion', async () => {
     prisma.reading.findUnique.mockResolvedValue(row);
-    prisma.reading.delete.mockResolvedValue({ id });
+    prisma.reading.deleteMany.mockResolvedValue({ count: 1 });
 
-    expect(await getReadingById(userId, id)).toEqual({ ...input, id });
-    expect(await deleteReading(userId, id)).toEqual({ id });
+    expect(await getReadingById(userId, id)).toEqual({ ...input, id, updatedAt });
+    expect(await deleteReading(userId, id, updatedAt)).toEqual({ id });
   });
 
   it('rejects a malformed reading ID before querying the database', async () => {
@@ -181,13 +183,20 @@ describe('Reading history and ownership', () => {
   });
 
   it('changes just the value without overwriting the original date or slot', async () => {
-    prisma.reading.update.mockResolvedValue({ ...row, value: 95 });
-    expect(await updateReading(userId, id, { value: 95 })).toEqual({ ...input, id, value: 95 });
-    expect(prisma.reading.update).toHaveBeenCalledWith({ where: { id, userId }, data: { value: 95 } });
+    vi.useFakeTimers();
+    vi.setSystemTime(row.updatedAt);
+    const next = new Date(row.updatedAt.getTime() + 1);
+    prisma.reading.update.mockResolvedValue({ ...row, value: 95, updatedAt: next });
+    expect(await updateReading(userId, id, { updatedAt, value: 95 })).toEqual({
+      ...input, id, value: 95, updatedAt: next.toISOString(),
+    });
+    expect(prisma.reading.update).toHaveBeenCalledWith({
+      where: { id, userId, updatedAt: row.updatedAt }, data: { value: 95, updatedAt: next },
+    });
   });
 
   it('requires at least one field when editing', async () => {
-    await expect(updateReading(userId, id, {})).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+    await expect(updateReading(userId, id, { updatedAt })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
     expect(prisma.reading.update).not.toHaveBeenCalled();
   });
 
@@ -196,10 +205,29 @@ describe('Reading history and ownership', () => {
     prisma.reading.findUnique.mockResolvedValue(row);
     prisma.reading.count.mockResolvedValue(3);
 
-    await expect(updateReading(userId, id, { slot: 'AFTER_DINNER' })).rejects.toMatchObject({
+    await expect(updateReading(userId, id, { updatedAt, slot: 'AFTER_DINNER' })).rejects.toMatchObject({
       code: 'DUPLICATE_READING',
       message: 'You already have an After dinner reading for this date.',
     });
     expect(prisma.reading.count).toHaveBeenCalledWith({ where: { userId, date, id: { not: id } } });
+  });
+});
+
+describe('Reading versions', () => {
+  it.each([undefined, null, 'invalid', '2024-01-01'])('rejects unsafe writes with version %s', async version => {
+    const error = { code: 'VALIDATION_ERROR' };
+    await expect(updateReading(userId, id, { value: 97, updatedAt: version })).rejects.toMatchObject(error);
+    await expect(deleteReading(userId, id, version)).rejects.toMatchObject(error);
+    expect(prisma.reading.update).not.toHaveBeenCalled();
+    expect(prisma.reading.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects both stale edits and stale deletes of an existing reading', async () => {
+    prisma.reading.update.mockRejectedValue({ code: 'P2025' });
+    prisma.reading.deleteMany.mockResolvedValue({ count: 0 });
+    prisma.reading.findUnique.mockResolvedValue({ ...row, updatedAt: new Date() });
+    const error = { code: 'READING_CONFLICT' };
+    await expect(updateReading(userId, id, { updatedAt, value: 97 })).rejects.toMatchObject(error);
+    await expect(deleteReading(userId, id, updatedAt)).rejects.toMatchObject(error);
   });
 });

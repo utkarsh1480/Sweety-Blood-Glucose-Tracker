@@ -76,7 +76,7 @@ describe('reading controller', () => {
   });
 
   it('passes only the submitted changes and returns the updated reading', async () => {
-    const changes = { value: 125 };
+    const changes = { value: 125, updatedAt: '2024-02-29T12:00:00.000Z' };
     const updated = { ...reading, ...changes };
     readingService.updateReading.mockResolvedValue(updated);
     const res = await request(app).patch('/readings/' + id)
@@ -90,8 +90,9 @@ describe('reading controller', () => {
 
   it('returns the id of the deleted reading', async () => {
     readingService.deleteReading.mockResolvedValue({ id });
-    const res = await request(app).delete('/readings/' + id).set('Cookie', cookie).expect(200);
-    expect(readingService.deleteReading).toHaveBeenCalledWith(userId, id);
+    const updatedAt = '2024-02-29T12:00:00.000Z';
+    const res = await request(app).delete('/readings/' + id).query({ updatedAt }).set('Cookie', cookie).expect(200);
+    expect(readingService.deleteReading).toHaveBeenCalledWith(userId, id, updatedAt);
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.body).toEqual({
       success: true, message: 'Reading deleted successfully.', data: { id },

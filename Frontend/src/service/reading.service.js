@@ -16,12 +16,12 @@ export async function getReadingById(id) {
   return response.data
 }
 
-export async function updateReading(id, changes) {
-  const response = await app.patch(`/readings/${id}`, changes)
+export async function updateReading(id, changes, updatedAt) {
+  const response = await app.patch(`/readings/${id}`, { ...changes, updatedAt })
   return response.data
 }
 
-export async function deleteReading(id) {
-  const response = await app.delete(`/readings/${id}`)
+export async function deleteReading(id, updatedAt) {
+  const response = await app.delete(`/readings/${id}`, { params: { updatedAt } })
   return response.data
 }

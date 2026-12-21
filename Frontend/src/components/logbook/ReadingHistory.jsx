@@ -1,7 +1,7 @@
 import { slots } from '@/data/readingSlots'
 import ReadingEditor from './ReadingEditor'
 
-function ReadingHistory({ dates, byDate, slot, onUpdate, onDelete }) {
+function ReadingHistory({ dates, byDate, slot, onUpdate, onDelete, onEditorChange }) {
   const visibleSlots = slots.filter(item => !slot || item.value === slot)
 
   return (
@@ -39,7 +39,7 @@ function ReadingHistory({ dates, byDate, slot, onUpdate, onDelete }) {
                   <td key={value} className={slot ? 'col-span-4 max-lg:flex max-lg:items-center max-lg:justify-between lg:text-center' : 'text-center max-lg:row-start-2'}>
                     <span className="block text-xs text-muted-foreground lg:hidden">{label}</span>
                     {reading ? (
-                      <ReadingEditor key={reading.id} reading={reading} label={label} onUpdate={onUpdate} onDelete={onDelete} />
+                      <ReadingEditor key={reading.id} reading={reading} label={label} onUpdate={onUpdate} onDelete={onDelete} onEditorChange={onEditorChange} />
                     ) : (
                       <span aria-label="Not logged" className="inline-block py-2 text-neutral-400">—</span>
                     )}

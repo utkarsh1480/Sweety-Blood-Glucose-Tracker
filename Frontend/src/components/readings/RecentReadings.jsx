@@ -1,3 +1,4 @@
+import { useReadingRefresh } from '@/hooks/useReadingRefresh'
 import Loader from '@/components/ui/Loader'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
@@ -10,19 +11,20 @@ function RecentReadings({ savedReading }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Refresh the list after a successful save.
+  const { refresh } = useReadingRefresh()
   useEffect(() => {
     let cancelled = false
 
     async function loadReadings() {
-      setLoading(true)
       setError('')
 
       try {
         const response = await getReadings()
         if (!cancelled) setReadings(response.data.readings)
       } catch {
-        if (!cancelled) setError('Could not load recent readings.')
+        if (cancelled) return
+        setReadings([])
+        setError('Could not load recent readings.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -32,7 +34,7 @@ function RecentReadings({ savedReading }) {
     return () => {
       cancelled = true
     }
-  }, [savedReading])
+  }, [savedReading, refresh])
 
   // The API returns the newest dates first.
   const dates = [...new Set(readings.map(reading => reading.date))].slice(0, 2)

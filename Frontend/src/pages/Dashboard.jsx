@@ -1,3 +1,4 @@
+import { useReadingRefresh } from '@/hooks/useReadingRefresh'
 import Loader from '@/components/ui/Loader'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -15,28 +16,26 @@ function Dashboard() {
   const date = validDate(params.get('date')) || today
   const [reports, setReports] = useState(null)
   const [error, setError] = useState('')
-  const [refresh, setRefresh] = useState(0)
+  const { refresh, reload, editing, onEditorChange, notice } = useReadingRefresh()
 
   function changeDate(nextDate) {
     if (validDate(nextDate)) setParams({ date: nextDate }, { replace: true })
   }
 
-  // Edits and deletions can affect both the report and the trend.
-  function refreshDashboard() {
-    setRefresh(current => current + 1)
-  }
-
   useEffect(() => {
+    if (editing) return
     let cancelled = false
 
     async function loadReports() {
-      setReports(null)
+      setReports(current => current?.daily.date === date ? current : null)
       setError('')
       try {
         const response = await getReports(date)
         if (!cancelled) setReports(response.data)
       } catch (err) {
-        if (!cancelled) setError(err.response?.data?.message || 'Could not load the dashboard.')
+        if (cancelled) return
+        setReports(null)
+        setError(err.response?.data?.message || 'Could not load the dashboard.')
       }
     }
 
@@ -44,7 +43,7 @@ function Dashboard() {
     return () => {
       cancelled = true
     }
-  }, [date, refresh])
+  }, [date, refresh, editing])
 
   return (
     <div className="-mx-1 min-[360px]:mx-1 sm:mx-0">
@@ -66,17 +65,18 @@ function Dashboard() {
           </Link>
         </div>
       </header>
+      {notice && <p role="alert" className="mt-4 rounded-lg bg-muted p-3 text-sm">{notice}</p>}
 
       <div className="grid gap-8 py-8 sm:py-10 md:grid-cols-2 md:gap-0">
         <div className="md:border-r md:pr-6 xl:pr-10">
           {error && (
             <div role="alert">
               <p className="mb-3 text-sm text-destructive">{error}</p>
-              <Button variant="outline" onClick={refreshDashboard}>Try again</Button>
+              <Button variant="outline" onClick={reload}>Try again</Button>
             </div>
           )}
           {!reports && !error && <Loader label="Loading readings…" />}
-          {reports && <DailyLog daily={reports.daily} onChange={refreshDashboard} />}
+          {reports && <DailyLog daily={reports.daily} onChange={reload} onEditorChange={onEditorChange} />}
         </div>
         <div className="min-w-0 md:pl-6 xl:pl-10">
           <GlucoseTrend date={date} refresh={refresh} />

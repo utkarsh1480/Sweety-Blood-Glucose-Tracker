@@ -1,3 +1,4 @@
+import { useReadingRefresh } from '@/hooks/useReadingRefresh'
 import Loader from '@/components/ui/Loader'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -16,16 +17,24 @@ function Logbook() {
   const [month, setMonth] = useState('')
   const [slot, setSlot] = useState('')
   const [page, setPage] = useState(1)
+  const { refresh, editing, onEditorChange, notice } = useReadingRefresh()
 
   useEffect(() => {
+    if (editing) return
     let cancelled = false
 
     async function loadReadings() {
       try {
         const response = await getReadings()
-        if (!cancelled) setReadings(response.data.readings)
+        if (cancelled) return
+        const latest = response.data.readings
+        setReadings(latest)
+        setError('')
+        setMonth(current => latest.some(item => item.date.startsWith(current)) ? current : '')
       } catch (err) {
-        if (!cancelled) setError(err.response?.data?.message || 'Could not load readings. Please try again.')
+        if (cancelled) return
+        setReadings([])
+        setError(err.response?.data?.message || 'Could not load readings. Please try again.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -35,7 +44,7 @@ function Logbook() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [refresh, editing])
 
   function handleUpdate(updated, original) {
     setReadings(current => current.map(item => item.id === updated.id ? updated : item))
@@ -111,6 +120,7 @@ function Logbook() {
           </div>
         </div>
 
+        {notice && <p role="alert" className="mb-4 rounded-lg bg-muted p-3 text-sm">{notice}</p>}
         {loading && <Loader label="Loading readings…" />}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {!loading && !error && dates.length === 0 && (
@@ -121,7 +131,7 @@ function Logbook() {
 
         {dates.length > 0 && (
           <>
-            <ReadingHistory dates={pageDates} byDate={byDate} slot={slot} onUpdate={handleUpdate} onDelete={handleDelete} />
+            <ReadingHistory dates={pageDates} byDate={byDate} slot={slot} onUpdate={handleUpdate} onDelete={handleDelete} onEditorChange={onEditorChange} />
             <p className="mt-3 text-xs text-muted-foreground">Use the three-dot menu beside a reading to edit or delete it.</p>
             <footer className="flex items-center justify-between gap-2 py-5 text-sm">
               <span className="text-muted-foreground">

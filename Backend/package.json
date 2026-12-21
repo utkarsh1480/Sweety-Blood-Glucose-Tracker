@@ -20,6 +20,7 @@
     "db:setup": "prisma migrate deploy && npm run db:check",
     "db:check": "node scripts/check-db.js",
     "seed": "node prisma/seed.js",
+    "seed:doctor": "node prisma/doctor.seed.js",
     "test": "vitest run"
   },
   "dependencies": {

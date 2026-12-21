@@ -1,13 +1,13 @@
 import Loader from '@/components/ui/Loader'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
+import DailyReadings from '@/components/reports/DailyReadings'
+import ReportDatePicker from '@/components/reports/ReportDatePicker'
+import { useSearchParams } from 'react-router-dom'
 import ReportSummary from '@/components/dashboard/ReportSummary'
 import ReportCalendar from '@/components/reports/ReportCalendar'
 import MonthlyChart from '@/components/reports/MonthlyChart'
 import { Button } from '@/components/ui/button'
-import { slots } from '@/data/readingSlots'
-import { getToday, validDate, shiftDate } from '@/lib/readingDates'
+import { getToday, validDate } from '@/lib/readingDates'
 import { getReadings } from '@/service/reading.service'
 import { getReports } from '@/service/report.service'
 
@@ -96,17 +96,7 @@ function Reports() {
     <>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b py-6 sm:py-7">
         <h1 className="text-3xl font-bold tracking-tight sm:text-[34px]">Reports</h1>
-        <div className="flex items-center rounded-lg border text-xs font-medium shadow-xs sm:text-sm">
-          <button onClick={() => changeDate(shiftDate(date, -1))} aria-label="Previous day" className="grid size-8 place-items-center sm:size-10">
-            <ChevronLeft size={16} />
-          </button>
-          <input type="date" aria-label="Report date" value={date} max={today}
-            onChange={event => changeDate(event.target.value)} className="h-8 border-x px-1 sm:h-10 sm:px-3" />
-          <button disabled={date === today} onClick={() => changeDate(shiftDate(date, 1))}
-            aria-label="Next day" className="grid size-8 place-items-center disabled:opacity-30 sm:size-10">
-            <ChevronRight size={16} />
-          </button>
-        </div>
+        <ReportDatePicker date={date} onChange={changeDate} />
       </header>
 
       {error && (
@@ -120,35 +110,7 @@ function Reports() {
       {reports && (
         <>
           <ReportSummary reports={reports} showLink={false} />
-          <section className="mt-8 border-t pt-7">
-            <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-lg font-semibold tracking-tight sm:text-[22px]">Daily readings</h2>
-              <Link to="/logbook" className="flex items-center gap-1 text-xs font-medium hover:underline sm:text-sm">
-                Open logbook <ArrowUpRight size={16} />
-              </Link>
-            </div>
-            {reports.daily.count === 0 ? (
-              <p className="text-sm text-muted-foreground">No readings logged for this day yet.</p>
-            ) : (
-              <ul className="grid grid-cols-2 gap-y-6 md:grid-cols-4">
-                {slots.map(({ value, label, icon: Icon }) => {
-                  const reading = reports.daily.readings.find(item => item.slot === value)
-                  return (
-                    <li key={value} className="even:border-l even:pl-3 md:not-first:border-l md:not-first:pl-6">
-                      <div className="flex items-center gap-1.5 text-xs text-foreground/75 sm:text-sm">
-                        <Icon size={16} /> {label}
-                      </div>
-                      {reading ? (
-                        <p className="mt-1 text-xl font-semibold">
-                          {reading.value} <span className="text-sm font-normal text-muted-foreground">mg/dL</span>
-                        </p>
-                      ) : <p className="mt-2 text-muted-foreground">Not logged</p>}
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </section>
+          <DailyReadings daily={reports.daily} showLogbook />
         </>
       )}
       {readings && <ReportCalendar days={days} selectedDate={date} today={today} onSelect={changeDate} />}

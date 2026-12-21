@@ -1,24 +1,34 @@
 import { useEffect, useState } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
-import { BookOpen, ChartColumn, LayoutGrid, Menu, Settings, X } from 'lucide-react'
+import { BookOpen, ChartColumn, Inbox, LayoutGrid, Menu, Settings, Stethoscope, Users, X } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
+import { getDashboardPath } from '@/lib/getDashboardPath'
 import { getInitials } from '@/lib/getInitials'
 
-const pages = [
+const patientPages = [
   { label: 'Overview', path: '/dashboard', icon: LayoutGrid },
   { label: 'Logbook', path: '/logbook', icon: BookOpen },
   { label: 'Reports', path: '/reports', icon: ChartColumn },
+  { label: 'Doctors', path: '/doctors', icon: Stethoscope },
+  { label: 'Settings', path: '/settings', icon: Settings },
+]
+
+const doctorPages = [
+  { label: 'Overview', path: '/doctor/dashboard', icon: LayoutGrid },
+  { label: 'My Patients', path: '/doctor/patients', icon: Users },
+  { label: 'Requests', path: '/doctor/requests', icon: Inbox },
   { label: 'Settings', path: '/settings', icon: Settings },
 ]
 
 function SidebarContent({ onClose }) {
   const { user } = useAuth()
+  const pages = user.role === 'DOCTOR' ? doctorPages : patientPages
 
   return (
     <>
       <div className="flex items-center justify-between">
-        <Link to="/dashboard" onClick={onClose} className="flex items-center gap-2 px-3 text-3xl font-bold tracking-tight">
+        <Link to={getDashboardPath(user.role)} onClick={onClose} className="flex items-center gap-2 px-3 text-3xl font-bold tracking-tight">
           <img src="/sweety.svg" alt="" className="dark:invert h-8" />
           Sweety
         </Link>
@@ -54,6 +64,7 @@ function SidebarContent({ onClose }) {
 }
 
 function Sidebar() {
+  const { user } = useAuth()
   const [open, setOpen] = useState(false)
 
   // Close the drawer if the window becomes wide enough for the full sidebar.
@@ -77,7 +88,7 @@ function Sidebar() {
           <Dialog.Trigger aria-label="Open navigation" className="grid size-11 cursor-pointer place-items-center rounded-lg hover:bg-muted">
             <Menu size={23} />
           </Dialog.Trigger>
-          <Link to="/dashboard" className="flex items-center gap-2 text-xl font-bold tracking-tight">
+          <Link to={getDashboardPath(user.role)} className="flex items-center gap-2 text-xl font-bold tracking-tight">
             <img src="/sweety.svg" alt="" className="dark:invert h-6" /> Sweety
           </Link>
         </div>

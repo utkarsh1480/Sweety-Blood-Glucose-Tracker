@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
+import { getDashboardPath } from '@/lib/getDashboardPath'
 import { login } from '@/service/auth.service'
 import { ArrowRight, LockKeyhole, Mail } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -35,9 +36,10 @@ function Login() {
 
     try {
       const response = await login({ email: email.trim(), password })
-      setUser(response.data.user)
+      const user = response.data.user
+      setUser(user)
       notifyOtherTabs()
-      navigate('/dashboard', { replace: true })
+      navigate(getDashboardPath(user.role), { replace: true })
     } catch (err) {
       setError(err.response?.data?.message || 'Could not sign in. Please try again.')
     } finally {
@@ -65,7 +67,7 @@ function Login() {
             <CardDescription>
               {location.state?.registered
                 ? 'Account created. Sign in to continue.'
-                : 'Sign in to your glucose logbook.'}
+                : 'Sign in to your Sweety account.'}
             </CardDescription>
           </CardHeader>
 

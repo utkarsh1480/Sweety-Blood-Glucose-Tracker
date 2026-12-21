@@ -33,6 +33,16 @@ both tables. Use `npm run db:check` to repeat the read-only check. The existing
 `GET /health` route checks Express only. Configure the database before starting
 the server because the auth routes import Prisma at startup.
 
+## Demo account
+
+After database setup, run `npm run seed` from `Backend` against a demo or
+development database. Sign in with `demo@example.com` and `Demo@123`.
+These credentials are public. Use only fictional readings for this account.
+
+The script creates sample readings from the previous month through today
+(India time), with full, partial and empty days. If the email is already in
+use, the script skips everything, including any password or reading changes.
+
 ## Schema
 
 A user can have one reading per date and slot. The four allowed slots and the

@@ -1,0 +1,58 @@
+name: sweety-local
+
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: sweety
+      POSTGRES_USER: sweety
+      POSTGRES_PASSWORD: local_demo_only
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U sweety -d sweety"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  backend:
+    build: ./Backend
+    environment:
+      NODE_ENV: development
+      PORT: "3000"
+      # These URLs always point to this stack's private database.
+      DATABASE_URL: postgresql://sweety:local_demo_only@db:5432/sweety
+      DIRECT_URL: postgresql://sweety:local_demo_only@db:5432/sweety
+    depends_on:
+      db:
+        condition: service_healthy
+    # A fresh local session key signs users out on backend restart.
+    command:
+      - sh
+      - -ec
+      - |
+        export JWT_SECRET=$$(openssl rand -hex 32)
+        npm run db:setup
+        npm run seed
+        exec npm start
+    ports:
+      - "127.0.0.1:${SWEETY_API_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 15s
+
+  frontend:
+    build: ./Frontend
+    environment:
+      API_PROXY_TARGET: http://backend:3000
+    ports:
+      - "127.0.0.1:${SWEETY_WEB_PORT:-5173}:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

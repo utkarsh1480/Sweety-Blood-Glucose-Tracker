@@ -1,0 +1,29 @@
+name: sweety-neon
+
+services:
+  backend:
+    build: ./Backend
+    # Runtime only. The image starts the API without migrations or seeding.
+    env_file:
+      - ./Backend/.env
+    environment:
+      NODE_ENV: development
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:${SWEETY_API_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 15s
+
+  frontend:
+    build: ./Frontend
+    environment:
+      API_PROXY_TARGET: http://backend:3000
+    ports:
+      - "127.0.0.1:${SWEETY_WEB_PORT:-5173}:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
